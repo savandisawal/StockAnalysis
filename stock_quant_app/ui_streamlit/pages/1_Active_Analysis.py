@@ -24,13 +24,31 @@ from features.macro_sentiment import compute_macro_sentiment_features
 from services.prediction_service import get_prediction
 from model.model_registry import list_models
 from ui_streamlit.components.charts import candlestick_chart, indicator_chart, shap_bar_chart
+from utils.commodities import get_commodity, get_commodity_name
 from utils.sectors import get_sector
 
 inject_global_css()
 
 ticker = st.session_state.get("selected_ticker", "RELIANCE")
+commodity = get_commodity(ticker)
+is_commodity = commodity is not None
 sector = get_sector(ticker)
-styled_header(f"Active Analysis: {ticker}", f"{sector} sector" if sector else "")
+asset_name = get_commodity_name(ticker) if is_commodity else ticker
+market_name = commodity["contract"] if commodity else sector or "NSE"
+price_prefix = "US$" if is_commodity else "Rs."
+styled_header(
+    f"Market Deep Dive: {asset_name}",
+    f"{market_name} · Price, technical signals, and model explanation",
+)
+st.caption(
+    "Use this page to understand the setup—not to act on a single indicator. "
+    "No indicator is a guaranteed signal."
+)
+if is_commodity:
+    st.caption(
+        f"Quoted in {commodity['quote_unit']}. Continuous futures can show gaps when the active "
+        "contract rolls."
+    )
 
 try:
     with st.spinner("Computing indicators..."):
@@ -53,7 +71,16 @@ except Exception:
 pred = None
 if existing_models:
     try:
-        pred = get_prediction(ticker, include_fundamentals=True, include_macro=True, source="ui")
+        pred = get_prediction(
+            ticker,
+            include_fundamentals=(
+                False
+                if is_commodity
+                else st.session_state.get("use_fundamentals", True)
+            ),
+            include_macro=st.session_state.get("use_macro", True),
+            source="ui",
+        )
         if pred:
             section_header("Prediction")
             p_left, p_right = st.columns([3, 1])
@@ -63,6 +90,7 @@ if existing_models:
                     pred.predicted_mid,
                     pred.predicted_high,
                     pred.predicted_change_pct,
+                    price_prefix=price_prefix,
                 )
             with p_right:
                 confidence_badge(pred.confidence, pred.direction)
@@ -92,7 +120,7 @@ if existing_models:
     except Exception as e:
         st.caption(f"Prediction unavailable: {e}")
 else:
-    st.info("No trained model. Go to Home page and click 'Train Model' first.")
+    st.info("No trained model yet. Open the Home page, select this stock, and choose 'Train / Refresh Model'.")
 
 # ── Period Selector ──────────────────────────────────────────────
 
@@ -104,7 +132,12 @@ chart_df = df.tail(days)
 # ── Candlestick ──────────────────────────────────────────────────
 
 prediction_dict = pred.to_dict() if pred else None
-fig = candlestick_chart(chart_df, prediction=prediction_dict, title=f"{ticker} OHLCV")
+fig = candlestick_chart(
+    chart_df,
+    prediction=prediction_dict,
+    title=f"{ticker} OHLCV",
+    price_unit=price_prefix,
+)
 st.plotly_chart(fig, use_container_width=True)
 
 # ── Technical Indicators ─────────────────────────────────────────
@@ -203,7 +236,10 @@ with m6:
 st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
 with st.expander("Macro Mood"):
     try:
-        macro = compute_macro_sentiment_features(stock=ticker, sector=sector)
+        macro = compute_macro_sentiment_features(
+            stock=None if is_commodity else ticker,
+            sector=sector,
+        )
         mood = macro.macro_mood or 0
         mood_label = "BULLISH" if mood > 0.3 else "BEARISH" if mood < -0.3 else "NEUTRAL"
         mood_color = (

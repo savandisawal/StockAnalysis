@@ -64,6 +64,36 @@ class TestCache:
 
 
 class TestFetchOHLC:
+    def test_global_commodity_uses_its_yahoo_symbol(self, monkeypatch):
+        from data import fetch_ohlc as fetch_module
+
+        calls = []
+        expected = pd.DataFrame(
+            {
+                "Open": [1.0],
+                "High": [2.0],
+                "Low": [0.5],
+                "Close": [1.5],
+                "Volume": [100],
+            },
+            index=pd.DatetimeIndex(["2026-01-02"], name="Date"),
+        )
+        monkeypatch.setattr(
+            fetch_module,
+            "_fetch_jugaad",
+            lambda *args, **kwargs: pytest.fail("Commodity should not use NSE data"),
+        )
+        monkeypatch.setattr(
+            fetch_module,
+            "_fetch_yfinance",
+            lambda symbol, *_: calls.append(symbol) or expected,
+        )
+
+        result = fetch_module.fetch_ohlc("GLOBAL_GOLD", years=1, use_cache=False)
+
+        assert calls == ["GC=F"]
+        pd.testing.assert_frame_equal(result, expected)
+
     @pytest.mark.slow
     def test_fetch_reliance(self):
         from data.fetch_ohlc import fetch_ohlc
@@ -149,6 +179,34 @@ class TestFetchFundamentals:
 
 
 class TestFetchNews:
+    def test_google_news_encodes_special_characters_in_query(self, monkeypatch):
+        from types import SimpleNamespace
+        from urllib.parse import parse_qs, urlsplit
+
+        import data.fetch_news as fetch_news
+
+        requested = {}
+        monkeypatch.setattr(
+            fetch_news.httpx,
+            "get",
+            lambda url, **kwargs: requested.update(url=url) or SimpleNamespace(text=""),
+        )
+        monkeypatch.setattr(
+            fetch_news.feedparser,
+            "parse",
+            lambda _: SimpleNamespace(entries=[]),
+        )
+
+        query = "M&M + C++/India"
+        fetch_news._fetch_google_news(query)
+
+        parsed_url = urlsplit(requested["url"])
+        assert parse_qs(parsed_url.query)["q"] == [query]
+        assert "%26" in parsed_url.query
+        assert "%2B" in parsed_url.query
+        assert "%2F" in parsed_url.query
+        assert "%20" in parsed_url.query
+
     @pytest.mark.slow
     def test_fetch_stock_news(self):
         from data.fetch_news import fetch_news_headlines

@@ -7,7 +7,7 @@ No scraping of article bodies — just titles + source + timestamp.
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
-from urllib.parse import quote_plus
+from urllib.parse import quote
 
 import feedparser
 import httpx
@@ -33,7 +33,7 @@ _GOOGLE_NEWS_RSS = "https://news.google.com/rss/search"
 def _fetch_google_news(query: str, max_results: int = 10) -> list[NewsHeadline]:
     """Fetch headlines from Google News RSS for a search query."""
     try:
-        url = f"{_GOOGLE_NEWS_RSS}?q={quote_plus(query)}&hl=en-IN&gl=IN&ceid=IN:en"
+        url = f"{_GOOGLE_NEWS_RSS}?q={quote(query, safe='')}&hl=en-IN&gl=IN&ceid=IN:en"
         # Fetch with timeout then parse — feedparser.parse(url) has no timeout control
         resp = httpx.get(url, timeout=15, follow_redirects=True)
         feed = feedparser.parse(resp.text)

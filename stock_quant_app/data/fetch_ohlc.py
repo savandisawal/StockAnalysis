@@ -1,7 +1,7 @@
-"""Fetch OHLCV data from NSE via jugaad-data (primary) with yfinance fallback.
+"""Fetch OHLCV data from NSE/commodity markets with yfinance fallback.
 
 jugaad-data scrapes NSE directly — gives current-day data immediately after
-market close. yfinance is used as fallback for bulk historical data.
+market close. yfinance provides stock fallback and continuous global futures.
 
 Returns clean DataFrames with Date index and columns:
 Open, High, Low, Close, Volume.
@@ -14,6 +14,7 @@ import pandas as pd
 
 from app.config import settings
 from data.cache import get_dataframe, set_dataframe
+from utils.commodities import get_commodity
 from utils.logger import logger
 
 
@@ -101,10 +102,11 @@ def fetch_ohlc(
 ) -> pd.DataFrame:
     """Fetch OHLCV data for a given ticker.
 
-    Uses jugaad-data (NSE direct) as primary source, falls back to yfinance.
+    Uses jugaad-data first for NSE stocks and yfinance for global commodities
+    and as a stock fallback.
 
     Args:
-        ticker: NSE stock symbol (e.g. "RELIANCE" or "RELIANCE.NS")
+        ticker: NSE stock symbol or supported commodity instrument ID.
         years: Number of years of history. Defaults to config value.
         as_of_date: Only return data up to this date (look-ahead protection).
         use_cache: Whether to check cache first.
@@ -113,8 +115,9 @@ def fetch_ohlc(
         DataFrame with DatetimeIndex and columns [Open, High, Low, Close, Volume].
         Empty DataFrame if fetch fails.
     """
+    commodity = get_commodity(ticker)
     symbol = _clean_ticker(ticker)
-    yf_ticker = _normalize_ticker(ticker)
+    yf_ticker = commodity["yahoo_symbol"] if commodity else _normalize_ticker(ticker)
     years = years or settings.ohlc_history_years
     cache_key = f"ohlc:{symbol}:{years}"
 
@@ -131,22 +134,27 @@ def fetch_ohlc(
     end = date.today()
     start = end - timedelta(days=years * 365 + 30)
 
-    # Primary: jugaad-data (NSE direct)
     df = pd.DataFrame()
-    try:
-        logger.info(f"Fetching {symbol} OHLC from NSE (jugaad-data)")
-        df = _fetch_jugaad(symbol, from_date=start, to_date=end)
-        if not df.empty:
-            logger.info(f"NSE: fetched {len(df)} rows for {symbol}, latest={df.index[-1].date()}")
-    except Exception as e:
-        logger.warning(f"jugaad-data failed for {symbol}: {e}")
+    if commodity:
+        logger.info(f"Fetching {symbol} OHLC from Yahoo Finance ({yf_ticker})")
+    else:
+        # Primary: jugaad-data (NSE direct)
+        try:
+            logger.info(f"Fetching {symbol} OHLC from NSE (jugaad-data)")
+            df = _fetch_jugaad(symbol, from_date=start, to_date=end)
+            if not df.empty:
+                logger.info(
+                    f"NSE: fetched {len(df)} rows for {symbol}, latest={df.index[-1].date()}"
+                )
+        except Exception as e:
+            logger.warning(f"jugaad-data failed for {symbol}: {e}")
 
-    # Fallback: yfinance
     if df.empty:
-        logger.info(f"Falling back to yfinance for {symbol}")
+        if not commodity:
+            logger.info(f"Falling back to yfinance for {symbol}")
         df = _fetch_yfinance(yf_ticker, start, end)
         if not df.empty:
-            logger.info(f"yfinance: fetched {len(df)} rows for {symbol}")
+            logger.info(f"yfinance: fetched {len(df)} rows for {symbol} ({yf_ticker})")
 
     if df.empty:
         logger.error(f"All sources failed for {symbol}")

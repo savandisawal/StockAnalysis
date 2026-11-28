@@ -27,11 +27,18 @@ from ui_streamlit.components.styles import (
 from model.backtest import get_backtest_history, get_backtest_summary, run_backtest
 from services.prediction_store import backfill_outcomes, get_live_accuracy, get_live_history
 from ui_streamlit.components.charts import mae_over_time_chart, prediction_vs_actual_chart
+from utils.commodities import get_commodity, get_commodity_name
 
 inject_global_css()
 
 ticker = st.session_state.get("selected_ticker", "RELIANCE")
-styled_header("Truth Dashboard", f"How accurate are the predictions for {ticker}?")
+commodity = get_commodity(ticker)
+is_commodity = commodity is not None
+asset_name = get_commodity_name(ticker) if is_commodity else ticker
+styled_header("Accuracy Dashboard", f"Can we trust the model for {asset_name}?")
+st.caption(
+    "Read live outcomes first. Backtests are simulations and are not proof of future performance."
+)
 
 tab_live, tab_backtest = st.tabs(["Live predictions (served)", "Backtest (simulated)"])
 
@@ -182,7 +189,7 @@ with tab_backtest:
                         years=bt_years,
                         min_train_days=200,
                         retrain_every=10,
-                        include_fundamentals=True,
+                        include_fundamentals=not is_commodity,
                         include_macro=True,
                     )
                     st.write(f"Predictions: {metrics.total_predictions}")

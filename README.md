@@ -1,6 +1,6 @@
 # Stock Quant App
 
-Production-grade **next-day price range prediction system** for NSE India stocks, powered by LightGBM quantile regression with conformal calibration and a leakage-free triple-pillar feature engine.
+Production-grade **next-day price range prediction system** for NSE India stocks and selected global commodity futures, powered by LightGBM quantile regression with conformal calibration and a leakage-free feature engine.
 
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
 ![LightGBM](https://img.shields.io/badge/ML-LightGBM%20%2B%20CQR-green)
@@ -13,7 +13,7 @@ Production-grade **next-day price range prediction system** for NSE India stocks
 
 ## What It Does
 
-For any NSE-listed stock, the app:
+For NSE-listed stocks and supported global continuous futures, the app:
 
 1. **Predicts tomorrow's price range** (P10 / P50 / P90) using quantile regression with
    CQR conformal calibration for statistically valid interval coverage
@@ -22,6 +22,12 @@ For any NSE-listed stock, the app:
    a confidence breakdown
 4. **Tracks accuracy honestly** — every served prediction is persisted and scored against
    the real next-day close (Truth Dashboard live tab), alongside walk-forward backtests
+
+Commodity futures can be selected from **Global Futures** on the Home page. Initial
+coverage includes COMEX gold/silver/copper, NYMEX WTI crude/natural gas, and ICE Brent,
+using Yahoo Finance continuous-futures symbols. Prices are quoted in USD in each
+contract's native units. Indian MCX futures are not yet supported; MCX data needs a
+separate reliable source and continuous-contract handling.
 
 ## Architecture
 
@@ -87,6 +93,7 @@ information that was publicly available before the NSE close on day *t*.
 |------|--------|--------|
 | NSE OHLCV (primary) | [jugaad-data](https://github.com/jugaad-py/jugaad-data) | Direct NSE scraping |
 | NSE OHLCV (fallback) | yfinance | Yahoo Finance API |
+| Global commodity futures | yfinance | Yahoo Finance continuous futures (`GC=F`, `SI=F`, `CL=F`, `BZ=F`, `NG=F`, `HG=F`) |
 | Fundamentals (history) | Screener.in | HTML scraping (quarterly/annual tables) |
 | News Headlines | Google News RSS | RSS feed parsing |
 | Corporate Filings | NSE India API | `/api/corporate-announcements` |
@@ -142,7 +149,7 @@ hashes — there are no default credentials.
 ### Usage
 
 1. Open http://localhost:8501
-2. Select a stock from the sidebar (filter by sector or type any NSE ticker)
+2. Select **NSE Stocks** or **Global Futures** in the sidebar, then choose an instrument
 3. Click **Train Model** to train the quantile regression models
 4. View the next-day prediction with confidence score and safeguard warnings
 5. See **Why this prediction** (Active Analysis) for the per-prediction SHAP breakdown

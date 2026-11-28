@@ -21,7 +21,10 @@ from features.macro_sentiment import compute_macro_sentiment_features
 
 inject_global_css()
 
-styled_header("Global Pulse", "Real-time global macro indicators")
+styled_header("Global Pulse", "What is happening around the market?")
+st.caption(
+    "These indicators provide context for NSE risk. They do not predict individual stocks."
+)
 
 # ── Refresh Button ───────────────────────────────────────────────
 

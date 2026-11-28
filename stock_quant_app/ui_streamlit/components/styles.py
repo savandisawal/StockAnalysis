@@ -25,8 +25,14 @@ COLORS = {
 def inject_global_css():
     """Inject global custom CSS into the Streamlit page."""
     css = """<style>
-.stApp {background: linear-gradient(180deg, #0E1117 0%, #131620 50%, #0E1117 100%);}
-section[data-testid="stSidebar"] {background: linear-gradient(180deg, #12141D 0%, #1A1D26 100%);border-right: 1px solid #2D3139;}
+.stApp {background: linear-gradient(180deg, #0B1016 0%, #111620 55%, #0B1016 100%);font-family: Inter, "Segoe UI", sans-serif;}
+.block-container {max-width: 1480px;padding-top: 1.4rem;padding-bottom: 3rem;}
+section[data-testid="stSidebar"] {background: linear-gradient(180deg, #10151D 0%, #171C26 100%);border-right: 1px solid #2D3139;}
+section[data-testid="stSidebar"] .block-container {padding-top: 1rem;}
+header[data-testid="stHeader"] {background: rgba(11,16,22,0.86);backdrop-filter: blur(10px);}
+#MainMenu, footer {visibility: hidden;}
+div[data-testid="stCaptionContainer"] {color: #8D99A8;}
+.stTextInput input, .stSelectbox div[data-baseweb="select"] > div {background: #151B24 !important;border-color: #303847 !important;border-radius: 9px !important;}
 div[data-testid="stMetric"] {background: linear-gradient(135deg, #1E2028 0%, #252830 100%);border: 1px solid #2D3139;border-radius: 12px;padding: 16px 20px;box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);transition: transform 0.2s, box-shadow 0.2s;}
 div[data-testid="stMetric"]:hover {transform: translateY(-2px);box-shadow: 0 6px 20px rgba(108, 99, 255, 0.15);border-color: #6C63FF40;}
 div[data-testid="stMetric"] label {color: #9E9E9E !important;font-size: 0.8rem !important;text-transform: uppercase;letter-spacing: 0.5px;}
@@ -38,8 +44,15 @@ div[data-testid="stExpander"] {background: #1A1D23;border: 1px solid #2D3139;bor
 div[data-testid="stDataFrame"] {border-radius: 12px;overflow: hidden;}
 .stButton > button[kind="primary"] {background: linear-gradient(135deg, #6C63FF 0%, #5B54E6 100%);border: none;border-radius: 10px;font-weight: 600;transition: all 0.3s;}
 .stButton > button[kind="primary"]:hover {background: linear-gradient(135deg, #7B73FF 0%, #6C63FF 100%);box-shadow: 0 4px 15px rgba(108, 99, 255, 0.4);}
+.stButton > button {border-radius: 9px;border: 1px solid #303847;}
 hr {border-color: #2D3139 !important;margin: 1.5rem 0 !important;}
 .js-plotly-plot {border-radius: 12px;overflow: hidden;}
+.sq-panel {background: linear-gradient(135deg,#171C25,#202633);border:1px solid #303847;border-radius:14px;padding:16px 18px;}
+.sq-kicker {color:#98A4B3;font-size:.72rem;text-transform:uppercase;letter-spacing:1.4px;font-weight:700;}
+.sq-title {color:#F4F7FB;font-size:1.15rem;font-weight:750;margin-top:4px;}
+.sq-muted {color:#98A4B3;font-size:.86rem;line-height:1.55;}
+.sq-step {display:flex;gap:10px;align-items:flex-start;margin:8px 0;}
+.sq-step-num {width:24px;height:24px;border-radius:50%;background:#6C63FF22;border:1px solid #6C63FF66;color:#BDB9FF;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;flex:none;}
 </style>"""
     st.markdown(css, unsafe_allow_html=True)
 
@@ -109,7 +122,13 @@ def confidence_badge(confidence: float, direction: str):
     st.markdown(html, unsafe_allow_html=True)
 
 
-def prediction_range_card(low: float, mid: float, high: float, change_pct: float):
+def prediction_range_card(
+    low: float,
+    mid: float,
+    high: float,
+    change_pct: float,
+    price_prefix: str = "Rs.",
+):
     """Render a visual prediction range bar."""
     change_color = (
         COLORS["bullish"]
@@ -118,7 +137,7 @@ def prediction_range_card(low: float, mid: float, high: float, change_pct: float
         if change_pct < 0
         else COLORS["neutral"]
     )
-    html = f'<div style="background:linear-gradient(135deg,#1E2028,#252830);border:1px solid #2D3139;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.3)"><div style="color:#9E9E9E;font-size:0.75rem;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px">Predicted Price Range</div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="text-align:center"><div style="color:#FF5252;font-size:0.7rem;text-transform:uppercase">Low (P10)</div><div style="color:#FF8A80;font-size:1.3rem;font-weight:700">Rs.{low:,.2f}</div></div><div style="text-align:center"><div style="color:#6C63FF;font-size:0.7rem;text-transform:uppercase">Mid (P50)</div><div style="color:#FFFFFF;font-size:1.8rem;font-weight:800">Rs.{mid:,.2f}</div><div style="color:{change_color};font-size:0.95rem;font-weight:600">{change_pct:+.2f}%</div></div><div style="text-align:center"><div style="color:#00E676;font-size:0.7rem;text-transform:uppercase">High (P90)</div><div style="color:#69F0AE;font-size:1.3rem;font-weight:700">Rs.{high:,.2f}</div></div></div><div style="background:#2D3139;border-radius:8px;height:8px;position:relative;margin-top:8px"><div style="background:linear-gradient(90deg,#FF5252,#6C63FF,#00E676);border-radius:8px;height:100%;width:100%;opacity:0.7"></div></div></div>'
+    html = f'<div style="background:linear-gradient(135deg,#1E2028,#252830);border:1px solid #2D3139;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.3)"><div style="color:#9E9E9E;font-size:0.75rem;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px">Predicted Price Range</div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="text-align:center"><div style="color:#FF5252;font-size:0.7rem;text-transform:uppercase">Low (P10)</div><div style="color:#FF8A80;font-size:1.3rem;font-weight:700">{price_prefix}{low:,.2f}</div></div><div style="text-align:center"><div style="color:#6C63FF;font-size:0.7rem;text-transform:uppercase">Mid (P50)</div><div style="color:#FFFFFF;font-size:1.8rem;font-weight:800">{price_prefix}{mid:,.2f}</div><div style="color:{change_color};font-size:0.95rem;font-weight:600">{change_pct:+.2f}%</div></div><div style="text-align:center"><div style="color:#00E676;font-size:0.7rem;text-transform:uppercase">High (P90)</div><div style="color:#69F0AE;font-size:1.3rem;font-weight:700">{price_prefix}{high:,.2f}</div></div></div><div style="background:#2D3139;border-radius:8px;height:8px;position:relative;margin-top:8px"><div style="background:linear-gradient(90deg,#FF5252,#6C63FF,#00E676);border-radius:8px;height:100%;width:100%;opacity:0.7"></div></div></div>'
     st.markdown(html, unsafe_allow_html=True)
 
 

@@ -29,6 +29,7 @@ from features.macro_sentiment import (
     compute_macro_sentiment_features,
 )
 from features.technicals import TECHNICAL_FEATURES, compute_all_technicals
+from utils.commodities import get_commodity
 from utils.logger import logger
 from utils.sectors import get_sector
 
@@ -79,6 +80,9 @@ def _assemble_feature_frame(
     if df.empty:
         logger.error(f"No OHLCV data for {ticker}")
         return pd.DataFrame()
+
+    is_commodity = get_commodity(ticker) is not None
+    include_fundamentals = include_fundamentals and not is_commodity
 
     df = compute_all_technicals(df)
     df.attrs["fundamentals_point_in_time"] = None
@@ -222,7 +226,8 @@ def build_features_for_prediction(
         try:
             sector = get_sector(ticker)
             clean_ticker = ticker.replace(".NS", "").replace(".BO", "")
-            live = compute_macro_sentiment_features(stock=clean_ticker, sector=sector)
+            stock = None if get_commodity(ticker) else clean_ticker
+            live = compute_macro_sentiment_features(stock=stock, sector=sector)
             for col, val in live.to_dict().items():
                 if val is not None:
                     features[col] = float(val)

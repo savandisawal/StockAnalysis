@@ -22,6 +22,7 @@ def candlestick_chart(
     prediction: dict | None = None,
     title: str = "",
     height: int = 600,
+    price_unit: str = "Rs.",
 ) -> go.Figure:
     """Candlestick chart with volume and prediction overlay."""
     fig = make_subplots(
@@ -74,7 +75,7 @@ def candlestick_chart(
             line_dash="dash",
             line_color="#BB86FC",
             line_width=2,
-            annotation_text=f"  Target: Rs.{prediction['predicted_mid']:,.0f}",
+            annotation_text=f"  Target: {price_unit}{prediction['predicted_mid']:,.2f}",
             annotation_font_color="#BB86FC",
             annotation_font_size=11,
             row=1,

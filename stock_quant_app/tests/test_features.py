@@ -119,6 +119,26 @@ class TestSectors:
 
 
 class TestFeatureBuilder:
+    def test_commodity_skips_company_fundamentals(self, monkeypatch):
+        import features.feature_builder as builder
+
+        monkeypatch.setattr(builder, "fetch_ohlc", lambda *args, **kwargs: _make_ohlcv())
+        monkeypatch.setattr(
+            builder,
+            "build_fundamental_history_features",
+            lambda *args, **kwargs: pytest.fail("Commodity should not fetch company fundamentals"),
+        )
+
+        result = builder._assemble_feature_frame(
+            "GLOBAL_GOLD",
+            years=1,
+            include_fundamentals=True,
+            include_macro=False,
+        )
+
+        assert not result.empty
+        assert result.attrs["fundamentals_point_in_time"] is None
+
     @pytest.mark.slow
     def test_build_training_features(self):
         from features.feature_builder import build_features_for_training
